@@ -38,7 +38,6 @@ This repository documents a two-phase verification exercise:
 | `src/test/java/com/sm9/SM9Test.java` | Legacy manual demo (not part of the JUnit suite) |
 | `src/main/java/com/sm9/batch/` | Serial and parallel batch benchmark (compiled in CI) |
 | `docs/TEST_REPORT.md` | Test classification, traceability matrix, results |
-| `docs/MUTATION_TESTING.md` | PITest report and surviving-mutant analysis |
 | `docs/PERFORMANCE_NOTES.md` | Measurement conditions, cold start vs steady state, raw figures |
 | `docs/TEST_SPEC.md` | Test objectives, strategy, exit criteria |
 | `docs/LESSONS_LEARNED.md` | Reflections on verification limits |
