@@ -15,7 +15,8 @@ This repository presents a systematic verification case study of the SM9 identit
 | Signature verification | **≈1067 ms** per operation, single-threaded (≈0.9 ops/s) |
 | Parallel scaling | 0.9 → 2 ops/s from 1 to 4 threads; 8 threads shows no further gain |
 | Standard | GM/T 0044.2 (SM9 identity-based signature, part 2) |
-| Official test vector | `h` and `S` match **GM/T 0044.5 Annex A byte-for-byte** — asserted in `SM9ConformanceTest#testOfficialTestVectorGMT00445AnnexA` |
+| Official test vector | `h` matches Annex A exactly; `S` and `Ppub-s` match on the published leading 256 bits |
+
 
 
 ## Background
