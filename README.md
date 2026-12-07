@@ -92,7 +92,8 @@ All test cases are designed from failure modes and risk points, not just happy-p
 
 ### 3. Mutation Testing (PITest)
 
-28 of 33 generated mutants were killed (mutation score 84.8%, test strength 100%). Five mutants survived, revealing gaps in protocol-level conformance verification and boundary-value tightness. See `docs/MUTATION_TESTING.md` for per-class analysis.
+28 of 33 generated mutants were killed (mutation score 84.8%, test strength 100%). All five survivors lie in code that no test reaches: with test strength at 100%, every mutant the suite touches is killed, so the gap is line coverage rather than assertion strength. `SM9Curve` accounts for most of it at 31% line coverage.
+
 
 Mutation score is the more meaningful measure of test strength. Core behavioural classes reach 92% (KGC) and 84% (SM9), with all 5 surviving mutants fully analyzed in `docs/MUTATION_TESTING.md`.
 
