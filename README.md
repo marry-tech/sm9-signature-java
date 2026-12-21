@@ -4,7 +4,8 @@
 
 This repository presents a systematic verification case study of the SM9 identity-based signature scheme (Chinese national standard GM/T 0044.2). Built on the JPBC pairing library, it expands a baseline implementation with a rigorous test suite, mutation analysis, standard conformance checks and performance benchmarks, to explore the boundary between "tests pass" and "implementation correctness".
 
-> **Last updated: November 2026** — undergraduate thesis project (2021–22), revisited in 2026 as a systematic verification exercise.
+> **Last updated: December 2026** — undergraduate thesis project (2021–22), revisited in 2026 as a systematic verification exercise.
+
 
 ## Verification at a glance
 
@@ -13,7 +14,7 @@ This repository presents a systematic verification case study of the SM9 identit
 | JUnit test methods | **42**, across six systematic categories |
 | Mutation testing | **28 of 33 mutants killed** — mutation score 84.8%, test strength 100% (PITest, scoped to `SM9`, `KGC`, `SM9Curve`) |
 | Signature verification | **≈1067 ms** per operation, single-threaded (≈0.9 ops/s) |
-| Parallel scaling | 0.9 → 2 ops/s from 1 to 4 threads; 8 threads shows no further gain |
+| Parallel scaling (cold-start, context rebuilt per operation) | 0.9 → 2 ops/s from 1 to 4 threads; 8 threads shows no further gain |
 | Standard | GM/T 0044.2 (SM9 identity-based signature, part 2) |
 | Official test vector | `h` matches Annex A exactly; `S` and `Ppub-s` match on the published leading 256 bits |
 
@@ -39,6 +40,7 @@ This repository documents a two-phase verification exercise:
 | `src/main/java/com/sm9/batch/` | Serial and parallel batch benchmark (compiled in CI) |
 | `docs/TEST_REPORT.md` | Test classification, traceability matrix, results |
 | `docs/PERFORMANCE_NOTES.md` | Measurement conditions, cold start vs steady state, raw figures |
+| `docs/MUTATION_TESTING.md` | Mutation results, surviving-mutant analysis, limitations of mutation testing |
 | `docs/TEST_SPEC.md` | Test objectives, strategy, exit criteria |
 | `docs/LESSONS_LEARNED.md` | Reflections on verification limits |
 
@@ -92,7 +94,7 @@ All test cases are designed from failure modes and risk points, not just happy-p
 
 ### 3. Mutation Testing (PITest)
 
-28 of 33 generated mutants were killed (mutation score 84.8%, test strength 100%). All five survivors lie in code that no test reaches: with test strength at 100%, every mutant the suite touches is killed, so the gap is line coverage rather than assertion strength. `SM9Curve` accounts for most of it at 31% line coverage.
+28 of 33 generated mutants were killed (mutation score 84.8%, test strength 100%). All five survivors lie in code that no test reaches: with test strength at 100%, every mutant the suite touches is killed, so the gap is line coverage rather than assertion strength. `SM9Curve` accounts for most of it at 31% line coverage. These survivors sit mainly in `SM9Curve` parameter-mapping paths — precisely the area where protocol-level conformance checking, rather than functional assertions, would have to close the gap.
 
 
 Mutation score is the more meaningful measure of test strength. Core behavioural classes reach 92% (KGC) and 84% (SM9), with all 5 surviving mutants fully analyzed in `docs/MUTATION_TESTING.md`.
@@ -129,4 +131,5 @@ These gaps in formal methods and software reliability engineering are exactly wh
 
 ## Licence
 
-This repository does not include a software licence. The core cryptographic code is derived from publicly shared reference materials (CSDN) and is presented here for educational and verification purposes only. It is not intended for production cryptographic use.
+Original contributions (test suites, mutation analysis, documentation, benchmarks) are released under the MIT License (see LICENSE). The baseline cryptographic implementation was adapted from publicly shared reference material and remains attributed in NOTICE.md. Not intended for production cryptographic use.
+
