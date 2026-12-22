@@ -87,9 +87,10 @@ public class SM9 {
         if (id == null || id.isEmpty()) {
             throw new IllegalArgumentException("User ID cannot be null or empty");
         }
-        if (data == null) {
-            throw new IllegalArgumentException("Data cannot be null");
+         if (data == null || data.length == 0) {
+            throw new IllegalArgumentException("Data cannot be null or empty");
         }
+
         if (signature == null) {
             throw new IllegalArgumentException("Signature cannot be null");
         }
