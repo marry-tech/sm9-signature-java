@@ -66,7 +66,7 @@ PITest evaluates test suite quality by introducing small code mutations and meas
 
 ### Overall Exit Criteria
 
-- [x] All 42 JUnit tests pass
+- [x] All 50 JUnit tests pass (42 baseline + 8 follow-up)
 - [x] Mutation testing executed and results documented
 - [x] Known limitations explicitly documented in test report
 - [x] Traceability matrix maps every test to a specific risk point
