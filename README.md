@@ -11,8 +11,8 @@ This repository presents a systematic verification case study of the SM9 identit
 
 | Metric | Result |
 |---|---|
-| JUnit test methods | **42**, across six systematic categories |
-| Mutation testing | **28 of 33 mutants killed** — mutation score 84.8%, test strength 100% (PITest, scoped to `SM9`, `KGC`, `SM9Curve`) |
+| JUnit test methods | **50** — 42 baseline tests across six systematic categories, plus 8 follow-up tests (Issues #1 and #2) |
+| Mutation testing | **33 of 34 mutants killed** (97%), 1 NO_COVERAGE, test strength 100% — after the December follow-up (baseline: 28 of 33 killed, 5 NO_COVERAGE)(PITest,scoped to `SM9`, `KGC`, `SM9Curve`) |
 | Signature verification | **≈1067 ms** per operation, single-threaded (≈0.9 ops/s) |
 | Parallel scaling (cold-start, context rebuilt per operation) | 0.9 → 2 ops/s from 1 to 4 threads; 8 threads shows no further gain |
 | Standard | GM/T 0044.2 (SM9 identity-based signature, part 2) |
@@ -25,7 +25,7 @@ This repository presents a systematic verification case study of the SM9 identit
 This repository documents a two-phase verification exercise:
 
 - **Phase 1 (2021–22, graduation thesis):** Configured an SM9 signature implementation in Java using the JPBC pairing library. JPBC's default Type-A curve (k=2, supersingular, symmetric pairing) is structurally incompatible with SM9's Type-F parameters (BN curve, k=12, asymmetric R-ate pairing), so the standard parameter set was loaded explicitly via `PropertiesParameters`. Output was verified against the official deterministic test vectors from GM/T 0044.5 Annex A, with preliminary input validation and abnormal-input tests added.
-- **Phase 2 (2026):** Returned to the project to address a persistent question: if all functional tests pass, how do I know the implementation is actually correct? Expanded the preliminary work into a systematic verification suite: the preliminary checks were extended into explicit input validation on the core cryptographic methods, 42 JUnit tests across six categories (functional paths, boundary inputs, exception scenarios, conformance checks, parameter mapping, robustness under malformed encoding), mutation testing, robustness probing, and a batch-processing performance benchmark.
+- **Phase 2 (2026):** Returned to the project to address a persistent question: if all functional tests pass, how do I know the implementation is actually correct? Expanded the preliminary work into a systematic verification suite: the preliminary checks were extended into explicit input validation on the core cryptographic methods, 42 baseline JUnit tests across six categories (later extended to 50 by the December follow-up) (functional paths, boundary inputs, exception scenarios, conformance checks, parameter mapping, robustness under malformed encoding), mutation testing, robustness probing, and a batch-processing performance benchmark.
 
 **Core realisation:** functional test coverage measures exhaustiveness, not correctness. Passing tests do not guarantee the absence of bugs — a limitation that motivates graduate-level training in formal verification and systematic software reliability engineering.
 
@@ -35,7 +35,7 @@ This repository documents a two-phase verification exercise:
 |---|---|
 | `src/main/java/com/sm9/` | Core SM9 implementation (Java, JPBC) |
 | `src/main/java/com/sm9pairing/`, `com/transfer/`, `com/aa/` | Pairing backend, hex conversion utility, console output helper (retained from the original implementation) |
-| `src/test/java/com/sm9/` | 6 JUnit test classes, 42 test methods |
+| `src/test/java/com/sm9/` | 8 JUnit test classes, 50 test methods (42 baseline + 8 follow-up) |
 | `src/test/java/com/sm9/SM9Test.java` | Legacy manual demo (not part of the JUnit suite) |
 | `src/main/java/com/sm9/batch/` | Serial and parallel batch benchmark (compiled in CI) |
 | `docs/TEST_REPORT.md` | Test classification, traceability matrix, results |
@@ -79,7 +79,7 @@ Mapped the SM9 standard curve parameters into JPBC's configuration, replacing it
 
 ### 2. Systematic Test Suite
 
-42 JUnit tests in 6 categories:
+42 baseline JUnit tests in 6 categories, plus 8 follow-up tests added in response to Issues #1 and #2:
 All test cases are designed from failure modes and risk points, not just happy-path functionality:
 
 | Category | Count | Focus |
@@ -90,17 +90,18 @@ All test cases are designed from failure modes and risk points, not just happy-p
 | Conformance | 6 | Standard compliance (G1 membership, pairing equations) |
 | Parameter Mapping | 5 | JPBC vs SM9 parameter correctness |
 | Robustness | 5 | Malformed encoding, mixed charset, control characters |
-| **Total** | **42** | |
+| Follow-up (Issues #1, #2) | 8 | Coverage of the five NO_COVERAGE mutants and deserialization validation |
+| **Total** | **50** | |
 
 ### 3. Mutation Testing (PITest)
 
-28 of 33 generated mutants were killed (mutation score 84.8%, test strength 100%). PITest classifies the five un-killed mutants as NO_COVERAGE — none is a SURVIVED mutant that slipped past assertions. Two of the five are the conformance-guard branches of `SM9.verify()` (`h` outside [1, N−1]; `S` not on G1): no test ever exercised these rejection rules, so whether non-conformant signatures are rejected was never checked by the suite. The other three (`KGC.getCurve()`, `SM9.getCurve()`, `SM9Curve.toString()`) are never called by any test. With test strength at 100%, every mutant the suite reaches is killed: the gap is line coverage, not assertion strength. `SM9Curve` accounts for most of the line-coverage gap at 31%.
+Baseline (November 2026): 28 of 33 generated mutants were killed (mutation score 84.8%, test strength 100%). PITest classified the five un-killed mutants as NO_COVERAGE — none was a SURVIVED mutant that slipped past assertions. Two were the conformance-guard branches of `SM9.verify()` (`h` outside [1, N−1]; `S` not on G1), so whether non-conformant signatures are rejected was never checked by the suite; the other three (`KGC.getCurve()`, `SM9.getCurve()`, `SM9Curve.toString()`) were never called by any test.
 
-Mutation score is the more meaningful measure of test strength. Core behavioural classes reach 92% (KGC) and 84% (SM9), with all 5 un-killed mutants analysed in `docs/MUTATION_TESTING.md`.
+After the December follow-up (Issues #1 and #2): 34 mutants generated, 33 killed (97%), 1 NO_COVERAGE, test strength 100% (33/33). Line coverage on the mutated classes is 95% (112/118). Per-class mutation coverage is 100% (KGC, 12/12), 95% (SM9, 19/20) and 100% (SM9Curve, 2/2). The single remaining un-killed mutant is the `S ∈ G1` guard in `SM9.verify()` (SM9.java:104): the follow-up test could not construct a point outside G1 through the public API. All mutants are listed in `docs/MUTATION_TESTING.md`.
 
 ### 4. Performance Exploration
 
-The benchmark sources compile as part of the Maven build (`src/main/java/com/sm9/batch/`), but they are not part of the 42-test suite and are not executed in CI.
+The benchmark sources compile as part of the Maven build (`src/main/java/com/sm9/batch/`), but they are not part of the 50-test suite and are not executed in CI.
 
 Observed scaling is 0.9 → 2 ops/s from 1 to 4 threads, with no further gain at 8 threads. That is far below linear, consistent with a sequential fraction dominated by the pairing computation — an Amdahl's-law limit that measurement alone cannot remove. Two measurement conditions (cold start and steady state) are reported separately in `docs/PERFORMANCE_NOTES.md`, because the first run absorbs a one-off curve-setup cost that later runs do not.
 
