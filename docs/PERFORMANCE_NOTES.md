@@ -17,12 +17,10 @@ This is a learning exercise, not an optimised production benchmark. The objectiv
 ## 2.1 Two measurement conditions (why the README quotes a different number)
 
 The README quotes **≈1067 ms per operation (≈0.9 ops/s)**. That figure was measured on a
-**cold start**: the pairing context — loading the SM9 type-f curve parameters and
-initialising JPBC's pairing — was constructed inside the timed loop and dominates the cost.
+**cold start**: the pairing context — loading the SM9 type-f curve parameters and initialising JPBC's pairing — was constructed inside the timed loop and dominates the cost.
 Initialisation does not parallelise, which is why a short parallel batch shows almost no gain.
 
-The figures in this document are **steady-state** numbers: after 30 warm-up iterations the
-pairing context is reused, and only the signing/verification work is timed.
+The figures in this document are **steady-state** numbers: after 30 warm-up iterations the pairing context is reused, and only the signing/verification work is timed.
 
 Both numbers are real; they answer different questions:
 
@@ -31,16 +29,9 @@ Both numbers are real; they answer different questions:
 | Cold start (context built per op) | ≈1067 ms | ≈0.9 ops/s | What a caller actually experiences on first use |
 | Steady state (context reused) | 41.2 ms | 24.3 ops/s | Throughput ceiling once initialised |
 
-The parallel figures quoted in the README (0.9 → 2 ops/s from 1 to 4 threads, no
-further gain at 8) come from the cold-start regime: the per-operation context
-construction is a serial section, so Amdahl's law caps the speedup almost
-immediately. The steady-state regime does show real scaling (2.72x at 4 threads,
-3.07x at 8), as measured in section 4.
+The parallel figures quoted in the README (0.9 → 2 ops/s from 1 to 4 threads, nofurther gain at 8) come from the cold-start regime: the per-operation context construction is a serial section, so Amdahl's law caps the speedup almost immediately. The steady-state regime does show real scaling (2.72x at 4 threads,3.07x at 8), as measured in section 4.
 
-The 3.1x plateau in section 4 therefore describes the **steady-state** regime only. In the
-cold-start regime the serial initialisation cost suppresses parallel speedup entirely —
-which is itself a finding: the expensive part of this implementation is not the cryptographic
-operation but the one-off curve setup, and that is where any real optimisation would have to start.
+The 3.1x plateau in section 4 therefore describes the **steady-state** regime only. In the cold-start regime the serial initialisation cost appears to suppress parallel speedup. This is a hypothesis, not a confirmed finding: the cold-start numbers should not be read as evidence about the pairing computation itself. Confirming it — and locating where any real optimisation should start — is left to profiling (Section 5).
 
 
 ## 3. Methodology
