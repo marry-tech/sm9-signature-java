@@ -130,5 +130,5 @@ These gaps in formal methods and software reliability engineering are exactly wh
 
 ## Licence
 
-Original contributions (test suites, mutation analysis, documentation, benchmarks) are released under the MIT License (see LICENSE). The baseline cryptographic implementation was adapted from publicly shared reference material and remains attributed in NOTICE.md. Not intended for production cryptographic use.
+Original contributions (test suites, mutation analysis, documentation, benchmarks) are released under the MIT License (see LICENSE). The baseline cryptographic implementation was adapted from publicly shared reference material and remains attributed in docs/NOTICE.md. Not intended for production cryptographic use.
 
