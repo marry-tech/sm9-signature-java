@@ -9,49 +9,56 @@
 
 ## Results Summary
 
-| Metric | Value |
-|--------|-------|
 | Total Mutants Generated | 33 |
 | Killed | 28 |
-| Survived | 5 |
-| Mutation Coverage | 85% |
-| Test Strength | 100% |
+| Survived | 0 |
+| No coverage | 5 |
+| Mutation Coverage | 85% (28/33) |
+| Test Strength | 100% (28/28) |
+
 
 ## Breakdown by Class
 
-| Class | Line Coverage | Mutation Coverage | Mutants Generated | Killed | Survived |
-|-------|--------------|-------------------|-------------------|--------|----------|
+| Class | Line Coverage | Mutation Coverage | Mutants Generated | Killed | No coverage |
+|-------|--------------|-------------------|-------------------|--------|-------------|
 | KGC.java | 81% (21/26) | 92% (11/12) | 12 | 11 | 1 |
 | SM9.java | 88% (35/40) | 84% (16/19) | 19 | 16 | 3 |
 | SM9Curve.java | 31% (16/52) | 50% (1/2) | 2 | 1 | 1 |
 
-## Surviving Mutants Analysis
+Note: PITest reports the five un-killed mutants as NO_COVERAGE (their lines are never executed by any test), not SURVIVED. Test strength = killed / (killed + survived) = 28/28 = 100%; mutation coverage = killed / total = 28/33 ≈ 85%.
 
-Five mutants survived across the scanned classes. Their survival reveals specific gaps in the test suite:
+## Uncovered Mutants Analysis
 
-### 1. KGC.java — 1 surviving mutant
+Terminology: PITest reports all five un-killed mutants as NO_COVERAGE — the mutated line is never executed by any test. They are the mutants that remain un-killed (sometimes loosely called "surviving"), as distinct from PITest's SURVIVED category (executed but not detected). They fall into two groups.
 
-The surviving mutant involved the removal of a boundary condition check in key generation. The test suite validates null and empty inputs but does not tightly constrain the upper bounds of identity string length or the exact format of curve point encoding. When the check was removed, no existing test produced a visibly different output because JPBC's internal parsing masked the deviation at the API level.
+### Conformance guards in verify() — 2 mutants
 
-**Implication**: Input validation coverage is present but not exhaustive. Edge cases at the boundary of valid domains are not fully locked down.
+| Class | Line | Mutant | Why uncovered |
+|-------|------|--------|---------------|
+| SM9.java | 99 | verify(): `return false` replaced with true | the h ∈ [1, N−1] guard — no test drives verify() with an out-of-range h |
+| SM9.java | 103 | verify(): `return false` replaced with true | the S ∈ G1 guard — no test drives verify() with a point not on G1 |
 
-### 2. SM9.java — 3 surviving mutants
+These two branches are the rejection half of GM/T 0044.2 verification. Functional round-trip tests and tampering tests only reach the final comparison; the two pre-checks were never exercised, so whether the implementation rejects non-conformant signatures was never checked by the suite. This is the substantive gap: functional tests say nothing about protocol-level conformance at the rejection boundary.
 
-Two surviving mutants replaced constants in the signing and verification flow with default values. The functional tests continued to pass because the replacement values still produced mathematically valid (but non-compliant) pairing outputs. A third mutant altered the order of operations in a sequence that the current tests treat as atomic.
+### Unused accessors — 3 mutants
 
-**Implication**: Functional tests verify that sign/verify round-trips succeed, but they do not verify that the internal steps follow the exact sequence and constants prescribed by GM/T 0044.2. Conformance testing at the protocol level is weaker than functional testing.
+| Class | Line | Mutant | Why uncovered |
+|-------|------|--------|---------------|
+| KGC.java | 21 | getCurve(): return value replaced with null | getter never called by a test |
+| SM9.java | 30 | getCurve(): return value replaced with null | getter never called by a test |
+| SM9Curve.java | 110 | toString(): return value replaced with "" | toString never called by a test |
 
-### 3. SM9Curve.java — 1 surviving mutant
+These three are trivial line-coverage gaps, not verification findings.
 
-Only 2 mutants were generated for this class due to its limited test coverage (31% line coverage). The single surviving mutant modified a parameter initialisation path that is exercised by the constructor but not explicitly verified by any test assertion.
-
-**Implication**: Low line coverage in SM9Curve.java means fewer mutants are generated, which artificially inflates the mutation coverage percentage. This is not a strength — it is a warning that large portions of the curve configuration code are untested.
+**Implication**: the actionable gap is the two conformance guards; the other three only say that some accessors are untested. Adding a test that asserts verify() returns false for an out-of-range h, and calls to getCurve()/toString(), removes four of the five.
 
 ## Critical Observations
 
 ### What "100% test strength" does and does not mean
 
-100% test strength means every mutant that was killed was killed by a test that explicitly failed. This sounds ideal, but it is partly an artifact of the small number of classes scanned (3) and the limited mutant operators applied by PITest to Java pairing-based cryptography code. Many complex arithmetic paths in JPBC's underlying library were not mutated at all because they are outside the `com.sm9` package scope.
+Test strength = killed / (killed + survived), counting only mutants that at least one test reaches: all 28 reached mutants were killed (28/28). The five mutants no test reaches are excluded from test strength and counted against mutation coverage instead (28/33 ≈ 85%).
+
+This sounds ideal, but it is partly an artifact of the small number of classes scanned (3) and the limited mutant operators applied by PITest to Java pairing-based cryptography code. Many complex arithmetic paths in JPBC's underlying library were not mutated at all because they are outside the `com.sm9` package scope.
 
 ### Mutation coverage does not prove correctness
 
@@ -69,7 +76,7 @@ Mutation testing confirmed two things:
 
 1. **What the test suite does well**: The 42 functional, boundary and exception tests detect a high proportion of simple code-level faults. Input validation and exception-path coverage are relatively strong.
 
-2. **What the test suite cannot do**: No amount of mutation testing can verify protocol compliance, detect subtle mathematical deviations, or prove absence of bugs in cryptographic software. Surviving mutants in SM9.java exposed that functional correctness and standard conformance are not the same thing. Low line coverage in SM9Curve.java exposed that large portions of the codebase are simply untested.
+2. **What the test suite cannot do**: No amount of mutation testing can verify protocol compliance, detect subtle mathematical deviations, or prove absence of bugs in cryptographic software. The uncovered mutants in SM9.java showed that the rejection branches of verify() (h ∉ [1, N−1]; S ∉ G1) were never asserted by any test — functional correctness and standard conformance are not the same thing. Low line coverage in SM9Curve.java showed that large portions of the configuration code are simply untested.
 
 This experiment reinforces the central argument of my verification work: testing is necessary but insufficient. Moving from "tests pass" to "system is correct" requires graduate-level training in formal specification, model-based verification and rigorous software engineering methodology.
 
