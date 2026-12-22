@@ -2,7 +2,7 @@
 
 [![build](https://github.com/marry-tech/sm9-signature-java/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/marry-tech/sm9-signature-java/actions/workflows/build.yml)
 
-This repository presents a systematic verification case study of the SM9 identity-based signature scheme (Chinese national standard GM/T 0044.2). Built on the JPBC pairing library, it expands a baseline implementation with a rigorous test suite, mutation analysis, standard conformance checks and performance benchmarks, to explore the boundary between "tests pass" and "implementation correctness".
+This repository presents a systematic verification case study of the SM9 identity-based signature scheme (Chinese national standard GM/T 0044.2). Built on the JPBC pairing library, it expands a baseline implementation with a rigorous test suite, mutation analysis, standard conformance checks and performance benchmarks, to explore the boundary between tests pass and implementation correctness.
 
 > **Last updated: December 2026** — undergraduate thesis project (2021–22), revisited in 2026 as a systematic verification exercise.
 
@@ -12,11 +12,11 @@ This repository presents a systematic verification case study of the SM9 identit
 | Metric | Result |
 |---|---|
 | JUnit test methods | **50** — 42 baseline tests across six systematic categories, plus 8 follow-up tests (Issues #1 and #2) |
-| Mutation testing | **33 of 34 mutants killed** (97%), 1 NO_COVERAGE, test strength 100% — after the December follow-up (baseline: 28 of 33 killed, 5 NO_COVERAGE)(PITest,scoped to `SM9`, `KGC`, `SM9Curve`) |
+| Mutation testing | **33 of 34 mutants killed** (97%), 1 NO_COVERAGE, test strength 100% — after the December follow-up (baseline: 28 of 33 killed, 5 NO_COVERAGE)(PITest,scoped to SM9, KGC, SM9Curve) |
 | Signature verification | **≈1067 ms** per operation, single-threaded (≈0.9 ops/s) |
 | Parallel scaling (cold-start, context rebuilt per operation) | 0.9 → 2 ops/s from 1 to 4 threads; 8 threads shows no further gain |
 | Standard | GM/T 0044.2 (SM9 identity-based signature, part 2) |
-| Official test vector | `h` matches Annex A exactly; `S` and `Ppub-s` match on the published leading 256 bits |
+| Official test vector | h matches Annex A exactly; S and Ppub-s match on the published leading 256 bits |
 
 
 
@@ -33,16 +33,16 @@ This repository documents a two-phase verification exercise:
 
 | Directory / File | Description |
 |---|---|
-| `src/main/java/com/sm9/` | Core SM9 implementation (Java, JPBC) |
-| `src/main/java/com/sm9pairing/`, `com/transfer/`, `com/aa/` | Pairing backend, hex conversion utility, console output helper (retained from the original implementation) |
-| `src/test/java/com/sm9/` | 8 JUnit test classes, 50 test methods (42 baseline + 8 follow-up) |
-| `src/test/java/com/sm9/SM9Test.java` | Legacy manual demo (not part of the JUnit suite) |
-| `src/main/java/com/sm9/batch/` | Serial and parallel batch benchmark (compiled in CI) |
-| `docs/TEST_REPORT.md` | Test classification, traceability matrix, results |
-| `docs/PERFORMANCE_NOTES.md` | Measurement conditions, cold start vs steady state, raw figures |
-| `docs/MUTATION_TESTING.md` | Mutation results, uncovered-mutant analysis, limitations of mutation testing |
-| `docs/TEST_SPEC.md` | Test objectives, strategy, exit criteria |
-| `docs/LESSONS_LEARNED.md` | Reflections on verification limits |
+| src/main/java/com/sm9/ | Core SM9 implementation (Java, JPBC) |
+| src/main/java/com/sm9pairing/, com/transfer/, com/aa/ | Pairing backend, hex conversion utility, console output helper (retained from the original implementation) |
+| src/test/java/com/sm9/ | 8 JUnit test classes, 50 test methods (42 baseline + 8 follow-up) |
+| src/test/java/com/sm9/SM9Test.java | Legacy manual demo (not part of the JUnit suite) |
+| src/main/java/com/sm9/batch/ | Serial and parallel batch benchmark (compiled in CI) |
+| docs/TEST_REPORT.md | Test classification, traceability matrix, results |
+| docs/PERFORMANCE_NOTES.md | Measurement conditions, cold start vs steady state, raw figures |
+| docs/MUTATION_TESTING.md | Mutation results, uncovered-mutant analysis, limitations of mutation testing |
+| docs/TEST_SPEC.md | Test objectives, strategy, exit criteria |
+| docs/LESSONS_LEARNED.md | Reflections on verification limits |
 
 ## Quick Start
 
@@ -66,7 +66,7 @@ Every push to `main` re-runs this suite on GitHub Actions; the badge at the top 
 
 This project treats SM9 not as a product but as a testbed for verification methodology. Every design decision is documented and traceable to a specific risk point:
 
-- **Traceability:** each test case maps to an identifiable risk (e.g., "cryptographic forgery acceptance"), documented in source comments and the test report.
+- **Traceability:** each test case maps to an identifiable risk (e.g., cryptographic forgery acceptance), documented in source comments and the test report.
 - **Risk-driven testing:** tests are designed from failure modes, not from happy-path requirements.
 - **Honest limitations:** the repository explicitly documents what the test suite cannot detect — including protocol-level deviations, mathematical errors that still produce valid-looking outputs, and side-channel leaks.
 
@@ -95,20 +95,20 @@ All test cases are designed from failure modes and risk points, not just happy-p
 
 ### 3. Mutation Testing (PITest)
 
-Baseline (November 2026): 28 of 33 generated mutants were killed (mutation score 84.8%, test strength 100%). PITest classified the five un-killed mutants as NO_COVERAGE — none was a SURVIVED mutant that slipped past assertions. Two were the conformance-guard branches of `SM9.verify()` (`h` outside [1, N−1]; `S` not on G1), so whether non-conformant signatures are rejected was never checked by the suite; the other three (`KGC.getCurve()`, `SM9.getCurve()`, `SM9Curve.toString()`) were never called by any test.
+Baseline (November 2026): 28 of 33 generated mutants were killed (mutation score 84.8%, test strength 100%). PITest classified the five un-killed mutants as NO_COVERAGE — none was a SURVIVED mutant that slipped past assertions. Two were the conformance-guard branches of SM9.verify() (h outside [1, N−1]; S not on G1), so whether non-conformant signatures are rejected was never checked by the suite; the other three (KGC.getCurve(), SM9.getCurve(), SM9Curve.toString()) were never called by any test.
 
-After the December follow-up (Issues #1 and #2): 34 mutants generated, 33 killed (97%), 1 NO_COVERAGE, test strength 100% (33/33). Line coverage on the mutated classes is 95% (112/118). Per-class mutation coverage is 100% (KGC, 12/12), 95% (SM9, 19/20) and 100% (SM9Curve, 2/2). The single remaining un-killed mutant is the `S ∈ G1` guard in `SM9.verify()` (SM9.java:104): the follow-up test could not construct a point outside G1 through the public API. All mutants are listed in `docs/MUTATION_TESTING.md`.
+After the December follow-up (Issues #1 and #2): 34 mutants generated, 33 killed (97%), 1 NO_COVERAGE, test strength 100% (33/33). Line coverage on the mutated classes is 95% (112/118). Per-class mutation coverage is 100% (KGC, 12/12), 95% (SM9, 19/20) and 100% (SM9Curve, 2/2). The single remaining un-killed mutant is the S ∈ G1 guard in SM9.verify() (SM9.java:104): the follow-up test could not construct a point outside G1 through the public API. All mutants are listed in docs/MUTATION_TESTING.md.
 
 ### 4. Performance Exploration
 
 The benchmark sources compile as part of the Maven build (`src/main/java/com/sm9/batch/`), but they are not part of the 50-test suite and are not executed in CI.
 
-Observed scaling is 0.9 → 2 ops/s from 1 to 4 threads, with no further gain at 8 threads. That is far below linear, consistent with a sequential fraction dominated by the pairing computation — an Amdahl's-law limit that measurement alone cannot remove. Two measurement conditions (cold start and steady state) are reported separately in `docs/PERFORMANCE_NOTES.md`, because the first run absorbs a one-off curve-setup cost that later runs do not.
+Observed scaling is 0.9 → 2 ops/s from 1 to 4 threads, with no further gain at 8 threads.That is far below linear, consistent with a serial section in the operation. The benchmark alone cannot say which cause dominates — per-operation context setup, shared-state contention, memory bandwidth, or the pairing computation itself — and separating them requires profiling methods beyond black-box testing. Two measurement conditions (cold start and steady state) are reported separately in `docs/PERFORMANCE_NOTES.md`, because the first run absorbs a one-off curve-setup cost that later runs do not.
 
 
 ### 5. Input Validation
 
-Added explicit null checks and argument validation to core cryptographic methods (`KGC.java`, `SM9.java`).
+Added explicit null checks and argument validation to core cryptographic methods (KGC.java, SM9.java, and ResultSignature.fromByteArray).
 
 ## What Was Not Done (and Why)
 
