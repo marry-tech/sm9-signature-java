@@ -25,7 +25,7 @@ This repository presents a systematic verification case study of the SM9 identit
 This repository documents a two-phase verification exercise:
 
 - **Phase 1 (2021–22, graduation thesis):** Configured an SM9 signature implementation in Java using the JPBC pairing library. JPBC's default Type-A curve (k=2, supersingular, symmetric pairing) is structurally incompatible with SM9's Type-F parameters (BN curve, k=12, asymmetric R-ate pairing), so the standard parameter set was loaded explicitly via `PropertiesParameters`. Output was verified against the official deterministic test vectors from GM/T 0044.5 Annex A, with preliminary input validation and abnormal-input tests added.
-- **Phase 2 (2026):** Returned to the project to address a persistent question: if all functional tests pass, how do I know the implementation is actually correct? Expanded the preliminary work into a systematic verification suite: explicit input validation, 42 JUnit tests across six categories, mutation testing, robustness probing, and a batch-processing performance benchmark. Documented what the tests can and cannot prove.
+- **Phase 2 (2026):** Returned to the project to address a persistent question: if all functional tests pass, how do I know the implementation is actually correct? Expanded the preliminary work into a systematic verification suite: the preliminary checks were extended into explicit input validation on the core cryptographic methods, 42 JUnit tests across six categories (functional paths, boundary inputs, exception scenarios, conformance checks, parameter mapping, robustness under malformed encoding), mutation testing, robustness probing, and a batch-processing performance benchmark.
 
 **Core realisation:** functional test coverage measures exhaustiveness, not correctness. Passing tests do not guarantee the absence of bugs — a limitation that motivates graduate-level training in formal verification and systematic software reliability engineering.
 
@@ -40,7 +40,7 @@ This repository documents a two-phase verification exercise:
 | `src/main/java/com/sm9/batch/` | Serial and parallel batch benchmark (compiled in CI) |
 | `docs/TEST_REPORT.md` | Test classification, traceability matrix, results |
 | `docs/PERFORMANCE_NOTES.md` | Measurement conditions, cold start vs steady state, raw figures |
-| `docs/MUTATION_TESTING.md` | Mutation results, surviving-mutant analysis, limitations of mutation testing |
+| `docs/MUTATION_TESTING.md` | Mutation results, uncovered-mutant analysis, limitations of mutation testing |
 | `docs/TEST_SPEC.md` | Test objectives, strategy, exit criteria |
 | `docs/LESSONS_LEARNED.md` | Reflections on verification limits |
 
@@ -94,10 +94,9 @@ All test cases are designed from failure modes and risk points, not just happy-p
 
 ### 3. Mutation Testing (PITest)
 
-28 of 33 generated mutants were killed (mutation score 84.8%, test strength 100%). All five survivors lie in code that no test reaches: with test strength at 100%, every mutant the suite touches is killed, so the gap is line coverage rather than assertion strength. `SM9Curve` accounts for most of it at 31% line coverage. These survivors sit mainly in `SM9Curve` parameter-mapping paths — precisely the area where protocol-level conformance checking, rather than functional assertions, would have to close the gap.
+28 of 33 generated mutants were killed (mutation score 84.8%, test strength 100%). PITest classifies the five un-killed mutants as NO_COVERAGE — none is a SURVIVED mutant that slipped past assertions. Two of the five are the conformance-guard branches of `SM9.verify()` (`h` outside [1, N−1]; `S` not on G1): no test ever exercised these rejection rules, so whether non-conformant signatures are rejected was never checked by the suite. The other three (`KGC.getCurve()`, `SM9.getCurve()`, `SM9Curve.toString()`) are never called by any test. With test strength at 100%, every mutant the suite reaches is killed: the gap is line coverage, not assertion strength. `SM9Curve` accounts for most of the line-coverage gap at 31%.
 
-
-Mutation score is the more meaningful measure of test strength. Core behavioural classes reach 92% (KGC) and 84% (SM9), with all 5 surviving mutants fully analyzed in `docs/MUTATION_TESTING.md`.
+Mutation score is the more meaningful measure of test strength. Core behavioural classes reach 92% (KGC) and 84% (SM9), with all 5 un-killed mutants analysed in `docs/MUTATION_TESTING.md`.
 
 ### 4. Performance Exploration
 
@@ -125,7 +124,7 @@ These gaps in formal methods and software reliability engineering are exactly wh
 
 - The baseline cryptographic implementation is derived from publicly available reference materials. This work focuses on verification methodology and test system construction, not original cryptographic algorithm research.
 - Functional tests cannot verify protocol-level mathematical correctness.
-- Robustness tests reveal that malformed inputs are silently accepted rather than rejected.
+- Input validation rejects null, empty and non-hex inputs, but robustness tests show that some malformed inputs (e.g. identities containing control characters) are still accepted rather than rejected.
 - Mutation testing confirms that passing tests do not guarantee correctness.
 - The performance benchmark is a learning exercise, not an optimised implementation.
 
