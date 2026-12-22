@@ -21,9 +21,20 @@ public final class ResultSignature {
         this.s = s;
     }
 
-    public static ResultSignature fromByteArray(SM9Curve curve, byte[] data) {
-        byte[] bh = Arrays.copyOfRange(data, 0, SM9CurveParameters.nBits/8);
-        byte[] bs = Arrays.copyOfRange(data, SM9CurveParameters.nBits/8, data.length);
+       public static ResultSignature fromByteArray(SM9Curve curve, byte[] data) {
+        if (curve == null) {
+            throw new IllegalArgumentException("SM9Curve cannot be null");
+        }
+        if (data == null) {
+            throw new IllegalArgumentException("Signature bytes cannot be null");
+        }
+        int hLen = SM9CurveParameters.nBits / 8;
+        if (data.length <= hLen) {
+            throw new IllegalArgumentException(
+                "Signature bytes must contain h (" + hLen + " bytes) and S, got " + data.length + " bytes");
+        }
+        byte[] bh = Arrays.copyOfRange(data, 0, hLen);
+        byte[] bs = Arrays.copyOfRange(data, hLen, data.length);
 
         CurveElement e = curve.G1.newElement();
         e.setFromBytes(bs);
