@@ -8,7 +8,8 @@
 - **Output format**: HTML
 
 ## Results Summary
-
+| Metric | Value |
+|--------|-------|
 | Total Mutants Generated | 33 |
 | Killed | 28 |
 | Survived | 0 |
