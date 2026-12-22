@@ -30,7 +30,7 @@ The design follows the basic testing principles I learned in my undergraduate So
 
 ## Results
 
-All 42 tests pass on a clean build.
+All 42 baseline tests pass on a clean build; with the December follow-up tests (Issues #1 and #2), 50 tests pass in total.
 
 - Valid signatures are always accepted
 - Invalid inputs throw explicit, predictable exceptions
